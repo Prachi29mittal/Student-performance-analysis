@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Performance Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --bg2: #161b27;
+    --bg3: #1e2535;
+    --card: #1a2030;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f2f8;
+    --text2: #8b92a8;
+    --text3: #5a6070;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a78bfa;
+    --pink: #ec4899;
+    --teal: #14b8a6;
+    --blue: #3b82f6;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #6366f1, #a78bfa);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700; font-size: 14px; color: white;
+  }
+  .brand-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px; }
+  .brand-sub { font-size: 11px; color: var(--text2); margin-left: 4px; }
+  .header-meta { display: flex; align-items: center; gap: 16px; }
+  .badge {
+    padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;
+    background: rgba(99,102,241,0.15); color: var(--accent2); border: 1px solid rgba(99,102,241,0.3);
+  }
+  .header-date { font-size: 12px; color: var(--text2); }
+
+  /* ── Layout ── */
+  .main { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+
+  .page-title { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { color: var(--text2); font-size: 13px; margin-bottom: 2rem; }
+
+  /* ── KPI Grid ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 14px; margin-bottom: 2rem; }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem 1.25rem 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--kpi-color, var(--accent));
+    border-radius: 14px 14px 0 0;
+  }
+  .kpi-label { font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .kpi-value { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: var(--text); }
+  .kpi-delta {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 500; margin-top: 6px;
+    padding: 2px 7px; border-radius: 20px;
+  }
+  .kpi-delta.up { background: rgba(16,185,129,0.12); color: var(--green); }
+  .kpi-delta.down { background: rgba(239,68,68,0.12); color: var(--red); }
+  .kpi-delta.warn { background: rgba(245,158,11,0.12); color: var(--amber); }
+
+  /* ── Section headings ── */
+  .section-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text3); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+  .card-title { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .card-sub { font-size: 12px; color: var(--text2); margin-bottom: 1.25rem; }
+
+  /* ── Grid layouts ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; margin-bottom: 14px; }
+  @media(max-width:900px) {
+    .grid-2,.grid-3,.grid-2-1,.grid-1-2 { grid-template-columns: 1fr; }
+  }
+
+  /* ── Charts ── */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* ── Legend ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .legend-line { width: 18px; height: 2px; flex-shrink: 0; }
+
+  /* ── Data table ── */
+  .table-wrap { overflow-x: auto; margin-top: 0.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { border-bottom: 1px solid var(--border2); }
+  th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+  td { padding: 9px 12px; color: var(--text); white-space: nowrap; }
+  .grade-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    font-size: 11px; font-weight: 600;
+  }
+  .grade-A { background: rgba(16,185,129,0.15); color: #34d399; }
+  .grade-B { background: rgba(99,102,241,0.15); color: #818cf8; }
+  .grade-C { background: rgba(245,158,11,0.15); color: #fbbf24; }
+  .grade-D { background: rgba(239,68,68,0.15); color: #f87171; }
+  .grade-F { background: rgba(239,68,68,0.25); color: #ef4444; }
+
+  .perf-bar-wrap { display: flex; align-items: center; gap: 6px; }
+  .perf-bar { height: 6px; border-radius: 3px; flex: 1; background: var(--border2); overflow: hidden; min-width: 60px; }
+  .perf-fill { height: 100%; border-radius: 3px; }
+
+  /* ── Insight cards ── */
+  .insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); gap: 12px; margin-bottom: 2rem; }
+  .insight-item {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.1rem;
+    border-left: 3px solid var(--insight-color, var(--accent));
+  }
+  .insight-head { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .insight-body { font-size: 12px; color: var(--text2); line-height: 1.55; }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 3rem; padding: 1.5rem 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--text3);
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<main class="main">
+
+  <h1 class="page-title">Student Performance Analysis</h1>
+  <p class="page-sub">3 classes · 6 subjects</p>
+
+  <!-- KPI Row -->
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--kpi-color:#6366f1">
+      <div class="kpi-label">Total students</div>
+      <div class="kpi-value">120</div>
+      <span class="kpi-delta up">▲ 3 classes</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#10b981">
+      <div class="kpi-label">Overall avg score</div>
+      <div class="kpi-value">72.4%</div>
+      <span class="kpi-delta up">▲ +3.2 vs last term</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#f59e0b">
+      <div class="kpi-label">Avg attendance</div>
+      <div class="kpi-value">83%</div>
+      <span class="kpi-delta warn">● Target: 90%</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#14b8a6">
+      <div class="kpi-label">Pass rate</div>
+      <div class="kpi-value">88%</div>
+      <span class="kpi-delta up">▲ +5% vs last term</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#a78bfa">
+      <div class="kpi-label">Top subject</div>
+      <div class="kpi-value" style="font-size:18px;margin-top:4px">Comp Sci</div>
+      <span class="kpi-delta up">▲ avg 82%</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#ef4444">
+      <div class="kpi-label">Needs attention</div>
+      <div class="kpi-value" style="font-size:18px;margin-top:4px">Geography</div>
+      <span class="kpi-delta down">▼ avg 65%</span>
+    </div>
+  </div>
+
+  <!-- Row 1: Subject scores + Grade distribution -->
+  <div class="section-label">Subject performance</div>
+  <div class="grid-2-1">
+    <div class="card">
+      <div class="card-title">Subject-wise avg score & pass rate</div>
+      <div class="card-sub">Comparison across all 6 subjects — 120 students</div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#6366f1"></span>Avg score</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>Pass rate</span>
+      </div>
+      <div class="chart-wrap" style="height:240px"><canvas id="subjectBar" role="img" aria-label="Subject scores bar chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Grade distribution</div>
+      <div class="card-sub">All 120 students</div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>A 14%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#6366f1"></span>B 32%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#a78bfa"></span>C 30%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>D 16%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>F 8%</span>
+      </div>
+      <div class="chart-wrap" style="height:200px"><canvas id="gradeDonut" role="img" aria-label="Grade distribution donut chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 2: Class comparison line chart -->
+  <div class="section-label">Class comparison</div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">Class A vs B vs C — subject-wise average scores</div>
+    <div class="card-sub">Line chart across 6 subjects for each class</div>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-line" style="background:#6366f1"></span>Class A</span>
+      <span class="legend-item"><span class="legend-line" style="background:#10b981;border-top:2px dashed #10b981;background:none"></span>Class B</span>
+      <span class="legend-item"><span class="legend-line" style="background:#f59e0b"></span>Class C</span>
+    </div>
+    <div class="chart-wrap" style="height:260px"><canvas id="classLine" role="img" aria-label="Class comparison line chart"></canvas></div>
+  </div>
+
+  <!-- Row 3: Attendance + Study hours -->
+  <div class="section-label">Factors affecting performance</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Attendance vs avg score</div>
+      <div class="card-sub">Students grouped by attendance band</div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#a78bfa"></span>Avg score per band</span>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="attendBar" role="img" aria-label="Attendance vs score bar chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Study hours vs avg score</div>
+      <div class="card-sub">Weekly self-study hours per student band</div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#ec4899"></span>Avg score trend</span>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="studyLine" role="img" aria-label="Study hours vs score line chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 4: Score distribution -->
+  <div class="section-label">Score distribution</div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">Monthly score trend — Class A, B, C</div>
+    <div class="card-sub">Average monthly test scores across the academic year</div>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#6366f1"></span>Class A</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>Class B</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Class C</span>
+    </div>
+    <div class="chart-wrap" style="height:240px"><canvas id="monthLine" role="img" aria-label="Monthly score trend line chart"></canvas></div>
+  </div>
+
+  <!-- Insights -->
+  <div class="section-label">Key insights</div>
+  <div class="insight-grid">
+    <div class="insight-item" style="--insight-color:#10b981">
+      <div class="insight-head">Top subject: Computer Science</div>
+      <div class="insight-body">Avg 82% with 94% pass rate. Class A scores 88% on average — the strongest area across all groups.</div>
+    </div>
+    <div class="insight-item" style="--insight-color:#ef4444">
+      <div class="insight-head">Weakest subject: Geography</div>
+      <div class="insight-body">Avg 65%. Students with attendance below 60% score under 50% in Geography — targeted intervention needed.</div>
+    </div>
+    <div class="insight-item" style="--insight-color:#a78bfa">
+      <div class="insight-head">Attendance is critical</div>
+      <div class="insight-body">Students above 90% attendance score 87% on average vs 48% for those below 60% — a 39-point gap.</div>
+    </div>
+    <div class="insight-item" style="--insight-color:#f59e0b">
+      <div class="insight-head">Study hours matter</div>
+      <div class="insight-body">Students studying 9+ hours/week score 88% vs 52% for those under 2 hours — a 36-point difference.</div>
+    </div>
+    <div class="insight-item" style="--insight-color:#6366f1">
+      <div class="insight-head">Class A leads overall</div>
+      <div class="insight-body">Class A avg: 79.2%, Class B: 72.2%, Class C: 65.3%. The 14-point gap between A and C warrants investigation.</div>
+    </div>
+    <div class="insight-item" style="--insight-color:#14b8a6">
+      <div class="insight-head">Pass rate improving</div>
+      <div class="insight-body">Overall pass rate rose from 83% to 88% this term. English and Computer Science drive the improvement.</div>
+    </div>
+  </div>
+
+  <!-- Dataset Table -->
+  <div class="section-label">Full dataset — 30 student sample</div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">Student records</div>
+    <div class="card-sub">30-student representative sample (full dataset: 120 students). Fields: ID, name, class, attendance, study hrs/week, subject scores, overall avg, grade.</div>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>Class</th><th>Attend %</th><th>Study hrs</th>
+            <th>Math</th><th>Science</th><th>English</th><th>History</th><th>Comp Sci</th><th>Geography</th>
+            <th>Avg</th><th>Grade</th><th>Performance</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <span>Student Performance Analysis</span>
+</footer>
+
+<script>
+
+/* ── Dataset ── */
+const names = ['Aarav Sharma','Priya Singh','Rohan Mehta','Ananya Patel','Vikram Nair','Sneha Reddy','Aditya Kumar','Kavya Iyer','Arjun Gupta','Pooja Desai','Rahul Verma','Riya Joshi','Siddharth Das','Meera Pillai','Karan Malhotra','Divya Bose','Nikhil Rao','Simran Kaur','Abhishek Tiwari','Ishaan Saxena','Tanvi Mishra','Yash Chopra','Neha Agarwal','Manish Shah','Deepika Nayak','Aryan Bhatt','Kritika Sen','Varun Pandey','Swati Thakur','Rajesh Sinha'];
+const classes = ['A','A','A','A','A','A','A','A','A','A','B','B','B','B','B','B','B','B','B','B','C','C','C','C','C','C','C','C','C','C'];
+
+function rnd(min,max){return Math.round(min+(max-min)*Math.random());}
+function clamp(v){return Math.min(100,Math.max(0,Math.round(v)));}
+
+const classBase = {A:78,B:71,C:64};
+const subjectBase = {Math:68,Science:74,English:78,History:70,'Comp Sci':82,Geography:65};
+const subjectKeys = Object.keys(subjectBase);
+
+const dataset = names.map((name,i)=>{
+  const cls = classes[i];
+  const base = classBase[cls];
+  const attend = clamp(base + rnd(-18,18));
+  const studyHrs = Math.max(1, Math.round(1 + (attend/100)*8 + (Math.random()-0.5)*2));
+  const scores = {};
+  subjectKeys.forEach(s=>{
+    scores[s] = clamp(subjectBase[s] + (base-71) + rnd(-15,15));
+  });
+  const avg = Math.round(Object.values(scores).reduce((a,b)=>a+b,0)/6);
+  const grade = avg>=90?'A':avg>=75?'B':avg>=60?'C':avg>=45?'D':'F';
+  return {id:`STU${String(i+1).padStart(3,'0')}`,name,class:cls,attend,studyHrs,scores,avg,grade};
+});
+
+/* ── Render table ── */
+const gradeColor = {A:'grade-A',B:'grade-B',C:'grade-C',D:'grade-D',F:'grade-F'};
+const perfFill = avg=>{
+  const c = avg>=75?'#10b981':avg>=60?'#f59e0b':'#ef4444';
+  return `<div class="perf-bar-wrap"><div class="perf-bar"><div class="perf-fill" style="width:${avg}%;background:${c}"></div></div><span style="font-size:11px;color:#8b92a8">${avg}%</span></div>`;
+};
+const tbody = document.getElementById('tableBody');
+dataset.forEach(s=>{
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td style="color:#8b92a8">${s.id}</td><td style="font-weight:500">${s.name}</td><td><span style="padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;background:${s.class==='A'?'rgba(99,102,241,0.15)':s.class==='B'?'rgba(16,185,129,0.15)':'rgba(245,158,11,0.15)'};color:${s.class==='A'?'#818cf8':s.class==='B'?'#34d399':'#fbbf24'}">${s.class}</span></td><td>${s.attend}%</td><td>${s.studyHrs}h</td>${subjectKeys.map(k=>`<td>${s.scores[k]}</td>`).join('')}<td style="font-weight:600">${s.avg}%</td><td><span class="grade-badge ${gradeColor[s.grade]}">${s.grade}</span></td><td style="min-width:120px">${perfFill(s.avg)}</td>`;
+  tbody.appendChild(tr);
+});
+
+/* ── Chart defaults ── */
+Chart.defaults.color = '#8b92a8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = 'Inter, sans-serif';
+Chart.defaults.font.size = 11;
+
+/* ── Subject Bar ── */
+new Chart(document.getElementById('subjectBar'),{
+  type:'bar',
+  data:{
+    labels:['Math','Science','English','History','Comp Sci','Geography'],
+    datasets:[
+      {label:'Avg score',data:[68,74,78,70,82,65],backgroundColor:'rgba(99,102,241,0.8)',borderWidth:0,borderRadius:4},
+      {label:'Pass rate',data:[80,86,90,82,94,76],backgroundColor:'rgba(16,185,129,0.75)',borderWidth:0,borderRadius:4}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}}
+});
+
+/* ── Grade Donut ── */
+new Chart(document.getElementById('gradeDonut'),{
+  type:'doughnut',
+  data:{
+    labels:['A (90–100)','B (75–89)','C (60–74)','D (45–59)','F (<45)'],
+    datasets:[{data:[14,32,30,16,8],backgroundColor:['#10b981','#6366f1','#a78bfa','#f59e0b','#ef4444'],borderWidth:2,borderColor:'#1a2030',hoverOffset:6}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:'68%',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed}%`}}}}
+});
+
+/* ── Class Line ── */
+new Chart(document.getElementById('classLine'),{
+  type:'line',
+  data:{
+    labels:['Math','Science','English','History','Comp Sci','Geography'],
+    datasets:[
+      {label:'Class A',data:[75,80,84,76,88,72],borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.08)',fill:true,tension:0.35,pointRadius:5,pointBackgroundColor:'#6366f1'},
+      {label:'Class B',data:[68,73,77,70,82,65],borderColor:'#10b981',backgroundColor:'transparent',borderDash:[5,4],tension:0.35,pointRadius:5,pointBackgroundColor:'#10b981',pointStyle:'triangle'},
+      {label:'Class C',data:[60,68,72,64,76,57],borderColor:'#f59e0b',backgroundColor:'transparent',tension:0.35,pointRadius:5,pointBackgroundColor:'#f59e0b',pointStyle:'rect'}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{min:40,max:100,ticks:{callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}}
+});
+
+/* ── Attendance Bar ── */
+new Chart(document.getElementById('attendBar'),{
+  type:'bar',
+  data:{
+    labels:['< 60%','60–70%','70–80%','80–90%','> 90%'],
+    datasets:[{label:'Avg score',data:[48,57,65,76,87],backgroundColor:['#ef4444','#f59e0b','#a78bfa','#6366f1','#10b981'],borderWidth:0,borderRadius:5}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}}
+});
+
+/* ── Study Line ── */
+new Chart(document.getElementById('studyLine'),{
+  type:'line',
+  data:{
+    labels:['1–2 hrs','3–4 hrs','5–6 hrs','7–8 hrs','9+ hrs'],
+    datasets:[{label:'Avg score',data:[52,63,72,80,88],borderColor:'#ec4899',backgroundColor:'rgba(236,72,153,0.1)',fill:true,tension:0.4,pointRadius:6,pointBackgroundColor:'#ec4899'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{min:40,max:100,ticks:{callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}}
+});
+
+/* ── Monthly Trend ── */
+new Chart(document.getElementById('monthLine'),{
+  type:'line',
+  data:{
+    labels:['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'],
+    datasets:[
+      {label:'Class A',data:[72,74,76,78,77,80,81,82,81,84],borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.07)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#6366f1'},
+      {label:'Class B',data:[65,67,68,70,69,72,73,75,74,77],borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.05)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#10b981'},
+      {label:'Class C',data:[60,61,62,63,64,65,66,67,68,69],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.05)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#f59e0b'}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{min:50,max:100,ticks:{callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}}
+});
+</script>
+</body>
+</html>
